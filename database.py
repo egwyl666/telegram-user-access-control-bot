@@ -6,6 +6,10 @@ def create_database():
         cursor = conn.cursor()
         cursor.execute('''CREATE TABLE IF NOT EXISTS users
                           (id INTEGER PRIMARY KEY, user_id INTEGER, first_name TEXT, status TEXT)''')
+        # Older versions could store a user several times: keep the latest row
+        cursor.execute(
+            "DELETE FROM users WHERE id NOT IN (SELECT MAX(id) FROM users GROUP BY user_id)")
+        cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_user_id ON users (user_id)")
         conn.commit()
         conn.close()
         print("Database and users table created successfully.")
@@ -44,47 +48,17 @@ def is_user_in_whitelist(user_id):
     return user is not None
 
 def add_to_blacklist(user_id, first_name):
-    conn = sqlite3.connect('user_data.db')
-    cursor = conn.cursor()
-
-    # Remove the user from the whitelist if they are there
-    cursor.execute(
-        "DELETE FROM users WHERE user_id = ? AND status = ?", (user_id, 'whitelist'))
-
-    # Add the user to the blacklist
-    cursor.execute("INSERT INTO users (user_id, first_name, status) VALUES (?, ?, ?)",
-                   (user_id, first_name, 'blacklist'))
-
-    conn.commit()
-    conn.close()
+    update_user_status(user_id, 'blacklist', first_name)
 
 def add_to_whitelist(user_id, first_name):
-    conn = sqlite3.connect('user_data.db')
-    cursor = conn.cursor()
-
-    # Remove the user from the blacklist if they are there
-    cursor.execute(
-        "DELETE FROM users WHERE user_id = ? AND status = ?", (user_id, 'blacklist'))
-
-    # Add the user to the whitelist
-    cursor.execute("INSERT INTO users (user_id, first_name, status) VALUES (?, ?, ?)",
-                   (user_id, first_name, 'whitelist'))
-
-    conn.commit()
-    conn.close()
+    update_user_status(user_id, 'whitelist', first_name)
 
 def update_user_status(user_id, status, first_name=None):
     conn = sqlite3.connect('user_data.db')
     cursor = conn.cursor()
 
-    if status == 'whitelist':
-        cursor.execute(
-            "DELETE FROM users WHERE user_id = ? AND status = ?", (user_id, 'blacklist'))
-    elif status == 'blacklist':
-        cursor.execute(
-            "DELETE FROM users WHERE user_id = ? AND status = ?", (user_id, 'whitelist'))
-
-    cursor.execute("INSERT INTO users (user_id, first_name, status) VALUES (?, ?, ?)",
+    # user_id is unique, so this replaces the user's previous status
+    cursor.execute("INSERT OR REPLACE INTO users (user_id, first_name, status) VALUES (?, ?, ?)",
                    (user_id, first_name, status))
 
     conn.commit()

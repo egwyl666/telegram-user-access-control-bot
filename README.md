@@ -6,7 +6,7 @@ This Python bot is designed to manage user access on messaging platforms, specif
 
 - **User Management**: Allows the bot to add users to either a whitelist or a blacklist to control access to various bot functions.
 - **Dynamic User Status Update**: Users can be dynamically added to or removed from lists during runtime.
-- **Messaging**: Supports sending audio or any messages to users.
+- **Admin-only management**: Only the users listed in `ADMIN_IDS` can change the lists or see them.
 - **Interactive Commands**: Users can interact with the bot using commands like `/start`, `/clear`, `/addtowhitelist`, and `/addtoblacklist`.
 
 ## Installation
@@ -31,32 +31,32 @@ This Python bot is designed to manage user access on messaging platforms, specif
     ```
 
 ### Usage
-## To run the bot, use the following command:
+## To run the bot, set the token and the admins, then start it:
 
 ```bash
+export BOT_TOKEN='token from @BotFather'
+export ADMIN_IDS='123456789'   # Telegram user IDs, comma-separated
 python main.py
 ```
-Ensure you have set up the necessary bot tokens and database before running in `bot.py`:
+Without `ADMIN_IDS` the bot works, but nobody can use the admin commands. The database is created on the first start.
 
-```python
-import telebot
+### Tests
 
-TOKEN = 'token'
-
-bot = telebot.TeleBot(TOKEN)
+```bash
+python -m unittest discover -s tests
 ```
 
 ## Commands
 
 >/start: Starts interaction with the bot and checks user status.
 
->/addtowhitelist: Adds a user to the whitelist.
+>/addtowhitelist: Adds a user to the whitelist (admins only).
 
->/addtoblacklist: Adds a user to the blacklist.
+>/addtoblacklist: Adds a user to the blacklist (admins only).
 
->/clear: Clears all messages from the chat.
+>/clear: Clears all messages from the chat (in groups: admins only).
 
->/showmeusers: Shows a list of all users and their statuses.
+>/showmeusers: Shows a list of all users and their statuses (admins only).
 
 # Contributing
 
